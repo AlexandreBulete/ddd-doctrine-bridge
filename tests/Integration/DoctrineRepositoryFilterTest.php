@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AlexandreBulete\DddDoctrineBridge\Tests\Integration;
 
 use AlexandreBulete\DddDoctrineBridge\Tests\Integration\Fixture\Article;
+use AlexandreBulete\DddDoctrineBridge\Tests\Integration\Fixture\Byline;
 use AlexandreBulete\DddDoctrineBridge\Tests\Integration\Fixture\ArticleRepository;
 use AlexandreBulete\DddFoundation\Application\Criteria\CriteriaBuilder;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,7 +29,7 @@ final class DoctrineRepositoryFilterTest extends TestCase
         $this->repository = new ArticleRepository($this->em);
 
         foreach (['alpha', 'beta', 'gamma', 'delta'] as $title) {
-            $this->em->persist(new Article($title));
+            $this->em->persist(new Article($title, byline: new Byline($title === 'beta' ? 'ann' : 'bob')));
         }
         $this->em->flush();
         $this->em->clear();
@@ -54,6 +55,7 @@ final class DoctrineRepositoryFilterTest extends TestCase
         yield 'not like (builder spelling)' => [$c->notLike('title', 'mm'), ['alpha', 'beta', 'delta']];
         yield 'starts with' => [['title' => ['type' => 'starts_with', 'value' => 'ga']], ['gamma']];
         yield 'is null, no value needed' => [['title' => ['type' => 'is_null']], []];
+        yield 'a field of an embeddable' => [['byline.author' => 'ann'], ['beta']];
         yield 'blank value = filter skipped' => [['title' => ''], ['alpha', 'beta', 'delta', 'gamma']];
     }
 
@@ -91,5 +93,12 @@ final class DoctrineRepositoryFilterTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->repository->filter(['title' => ['type' => 'regex', 'value' => '^a']]);
+    }
+
+    #[Test]
+    public function a_key_that_is_not_a_field_path_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->repository->filter(['title = title OR 1' => 'x']);
     }
 }

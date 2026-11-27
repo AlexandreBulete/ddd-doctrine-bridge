@@ -138,7 +138,8 @@ abstract class DoctrineRepository implements RepositoryInterface
     }
 
     /**
-     * @param array<string, mixed> $filter field => value, or field => {type, value}
+     * @param array<string, mixed> $filter field => value, or field => {type, value};
+     *                                     a field of an embeddable is `target.kind`
      *
      * @return static
      */
@@ -155,8 +156,13 @@ abstract class DoctrineRepository implements RepositoryInterface
                 continue;
             }
 
+            // The key comes from a request (grid criteria): a field path, nothing else.
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/', $key) !== 1) {
+                throw new \InvalidArgumentException(sprintf('"%s" is not a field to filter on.', $key));
+            }
+
             $cloned->queryBuilder = (new ComparisonBuilder($cloned->queryBuilder))
-                ->build($criterion['type'], sprintf('%s.%s', $cloned->getAlias(), $key), $key, $criterion['value']);
+                ->build($criterion['type'], sprintf('%s.%s', $cloned->getAlias(), $key), str_replace('.', '_', $key), $criterion['value']);
         }
 
         return $cloned;

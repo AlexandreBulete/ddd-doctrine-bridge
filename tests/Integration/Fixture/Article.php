@@ -31,6 +31,8 @@ class Article
         public string $title,
         #[ORM\Column(type: Types::JSON)]
         public array $tags = [],
+        #[ORM\Embedded(class: Byline::class)]
+        public Byline $byline = new Byline(),
     ) {}
 
     public function publish(): void
