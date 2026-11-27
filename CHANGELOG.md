@@ -1,3 +1,12 @@
+## [1.5.0] - 2026-11-27
+
+### 🐛 Bug Fixes
+
+- Filter on a field of an embeddable, and refuse a key that is not a field
+
+### 📚 Documentation
+
+- Update CHANGELOG.md for 1.4.0
 ## [1.4.0] - 2026-09-29
 
 ### 📚 Documentation
